@@ -2,13 +2,34 @@
 
 ## Arquitectura del Sistema
 
+Monorepo con separación clara de responsabilidades:
+
 ```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│   Frontend      │────▶│   Backend API   │────▶│     MySQL       │
-│   (Next.js)     │     │   (Express.js)  │     │   (Database)    │
-│   Vercel        │     │   Railway/VPS   │     │   PlanetScale   │
-└─────────────────┘     └─────────────────┘     └─────────────────┘
+IS333/
+├── app/              → Frontend Next.js (UI, rutas, componentes)
+├── components/       → Componentes React
+├── lib/              → Cliente HTTP (axios) + stores (Zustand)
+├── types/            → Tipos compartidos (solo TypeScript, sin DB)
+├── backend/          → API Express + Prisma + MySQL
+│   ├── src/
+│   │   ├── routes/   → Endpoints REST
+│   │   ├── middleware/ → JWT auth
+│   │   └── lib/      → Prisma client
+│   └── prisma/       → Schema, migraciones y seed (única fuente de verdad)
+└── docker-compose.yml
 ```
+
+```
+┌─────────────────┐     HTTP/JSON      ┌─────────────────┐     Prisma     ┌─────────────────┐
+│   Frontend      │───────────────────▶│   Backend API   │───────────────▶│     MySQL       │
+│   (Next.js)     │  Bearer JWT token  │   (Express.js)  │                │   (Database)    │
+│   :3000         │                    │   :3001         │                │   :3306         │
+└─────────────────┘                    └─────────────────┘                └─────────────────┘
+```
+
+**Autenticación:** JWT emitido por Express (`backend/src/middleware/auth.ts`). El frontend guarda el token en Zustand (persistido en localStorage) y lo envía en cada petición vía axios. No se usa NextAuth ni Prisma en el frontend.
+
+**Base de datos:** Prisma vive exclusivamente en `backend/prisma/`. El frontend nunca accede a MySQL directamente.
 
 ---
 
@@ -117,7 +138,7 @@ pm2 save
 pm2 startup
 
 # Configurar Frontend
-cd ../frontend
+cd ..   # volver a la raíz del monorepo
 cp .env.example .env.local
 nano .env.local  # Agregar NEXT_PUBLIC_API_URL
 
@@ -218,34 +239,32 @@ NODE_ENV=production
 FRONTEND_URL="https://tu-dominio.com"
 ```
 
-### Frontend (.env.local)
+### Frontend (.env.local en la raíz)
 ```env
 NEXT_PUBLIC_API_URL="https://api.tu-dominio.com/api"
 NEXT_PUBLIC_APP_NAME="HUGUITO BEBIDAS"
 ```
 
+> El frontend **no** necesita `DATABASE_URL` ni `JWT_SECRET`. Esas variables van solo en `backend/.env`.
+
 ---
 
 ## Comandos Útiles
 
+Todos los comandos de base de datos se ejecutan desde `backend/` (o con los scripts de la raíz):
+
 ```bash
-# Ejecutar migraciones
+# Desde la raíz del monorepo
+npm run db:setup      # migrate + seed
+npm run db:migrate    # solo migraciones
+npm run db:seed       # solo seed
+
+# O directamente en backend/
+cd backend
 npx prisma migrate deploy
-
-# Seed de datos iniciales (crea admin)
 npx prisma db seed
-
-# Ver base de datos
 npx prisma studio
-
-# Generar cliente Prisma
 npx prisma generate
-
-# Reiniciar servicios
-pm2 restart all
-
-# Ver logs
-pm2 logs
 ```
 
 ---

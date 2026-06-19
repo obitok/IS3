@@ -1,14 +1,18 @@
 {
-  "name": "my-project",
+  "name": "huguito-bebidas",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "dev:api": "npm run dev --prefix backend",
     "build": "next build",
+    "build:api": "npm run build --prefix backend",
     "start": "next start",
     "lint": "eslint .",
-    "db:setup": "npm run db:setup --prefix backend"
+    "db:setup": "npm run db:setup --prefix backend",
+    "db:generate": "npm run db:generate --prefix backend",
+    "db:migrate": "npm run db:migrate --prefix backend",
+    "db:seed": "npm run db:seed --prefix backend"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
@@ -43,15 +47,12 @@
     "@vercel/analytics": "1.6.1",
     "autoprefixer": "^10.4.20",
     "axios": "^1.16.1",
-    "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "1.1.1",
     "date-fns": "4.1.0",
     "embla-carousel-react": "8.6.0",
     "input-otp": "1.4.2",
-    "jose": "^6.2.3",
-    "jsonwebtoken": "^9.0.3",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.564.0",
     "next": "16.2.6",
