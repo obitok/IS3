@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             Int              @id @default(autoincrement())
+  email          String           @unique
+  password       String
+  name           String
+  role           String           @default("VENDEDOR")
+  isActive       Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  sales          Sale[]
+  stockMovements StockMovement[]
+  priceHistory   PriceHistory[]
+  auditLogs      AuditLog[]
+}
+
+model Category {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  products  Product[]
+}
+
+model Product {
+  id             Int              @id @default(autoincrement())
+  sku            String           @unique
+  name           String
+  description    String?
+  brand          String?
+  categoryId     Int
+  category       Category         @relation(fields: [categoryId], references: [id])
+  price          Float
+  cost           Float?
+  stock          Int              @default(0)
+  minStock       Int              @default(5)
+  imageUrl       String?
+  isActive       Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  saleItems      SaleItem[]
+  stockMovements StockMovement[]
+  priceHistory   PriceHistory[]
+}
+
+model Customer {
+  id        Int      @id @default(autoincrement())
+  dni       String   @unique
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sales     Sale[]
+}
+
+model Sale {
+  id            Int        @id @default(autoincrement())
+  code          String     @unique
+  customerId    Int?
+  customer      Customer?  @relation(fields: [customerId], references: [id])
+  userId        Int
+  user          User       @relation(fields: [userId], references: [id])
+  subtotal      Float
+  tax           Float
+  discount      Float      @default(0)
+  total         Float
+  paymentMethod String     @default("CASH")
+  status        String     @default("COMPLETED")
+  createdAt     DateTime   @default(now())
+  items         SaleItem[]
+}
+
+model SaleItem {
+  id        Int     @id @default(autoincrement())
+  saleId    Int
+  sale      Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+  unitPrice Float
+  subtotal  Float
+}
+
+model StockMovement {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  product   Product  @relation(fields: [productId], references: [id])
+  type      String
+  quantity  Int
+  reason    String?
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model PriceHistory {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  product   Product  @relation(fields: [productId], references: [id])
+  oldPrice  Float
+  newPrice  Float
+  changedAt DateTime @default(now())
+  changedBy Int
+  user      User     @relation(fields: [changedBy], references: [id])
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  Int
+  oldData   Json?
+  newData   Json?
+  createdAt DateTime @default(now())
+}
